@@ -97,6 +97,8 @@ Nは、M-VAVE FM-1用のカスタムファームウェアです（バージョ�
 | CHIPARP | WAVE | CHIPと同じ | CHIPの音で、和音を高速に分散 |
 | DRUMS | TUNE | DECAY | 808風の12音（C〜Bの鍵） |
 
+DRUMSを除く7つのシンセ音源は、[PRISM](https://github.com/shipbuilding/prism-fm1) 1.0相当です。エフェクトなど、PRISMにその後加わった機能は入っていません。
+
 `KNOB3`はCUTOFF、`KNOB4`はRESOです。和音はUNISON、OCTAVE、FIFTH、POWER、MAJOR、MINOR、SUS2、SUS4、MAJ7、MIN7、DOM7、MIN9、ADD9、DIM、AUG、QUARTAL、POLYです。VOICEにはINVERT、WIDTH、GLIDE、DRIVE、MTXには4ルートのマトリックスがあります。
 
 ## テンポ、同期、出力、MIDI

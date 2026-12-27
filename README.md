@@ -117,6 +117,9 @@ A memory holds 516 notes in all its patterns; a rest counts as one.
 | CHIPARP | WAVE   | as CHIP              | the same, its chord as a fast arpeggio  |
 | DRUMS   | TUNE   | DECAY                | 12 drums in the manner of the 808, on the keys C–B |
 
+The seven synth engines (all but DRUMS) are those of [PRISM](https://github.com/shipbuilding/prism-fm1) 1.0. What PRISM has added since,
+its effects for one, is not in N.
+
 `KNOB3` is CUTOFF, `KNOB4` RESO. The chords are UNISON, OCTAVE, FIFTH, POWER, MAJOR, MINOR, SUS2, SUS4, MAJ7, MIN7, DOM7,
 MIN9, ADD9, DIM, AUG, QUARTAL and POLY. VOICE has INVERT, WIDTH, GLIDE and DRIVE; MTX is a matrix of four routes.
 
