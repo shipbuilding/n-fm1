@@ -1,0 +1,13 @@
+{
+  "what": "Generative sequences you shape live, inspired by M from Cycling '74 (originally by Intelligent Music), which I loved on a Macintosh Plus. Four parts keep changing through density, order, transposition, odd tuplets and drifting cycles. Synths and drums inside. Not affiliated with M or its makers.",
+  "displayname": "N (inspired by M)",
+  "author": "oasi instruments",
+  "kinds": [
+    "groove",
+    "synth"
+  ],
+  "play": "https://shipbuilding.github.io/n-fm1/",
+  "image": "docs/card.png",
+  "color": "#5AC8FF",
+  "sounds": "none"
+}

@@ -1,0 +1,13 @@
+// N 0.20: SEQ's and ARP's pages without the tabs' line; the sound and the store as in 0.19 (what they look like: n21_test.js).   node n20_test.js firmware.wasm
+const fs = require("fs"), { boot, B, E, PAGES } = require("./panel.js"), F = process.argv[2], O = __dirname + "/../build/old/n-0.19.wasm", J = JSON.stringify;
+let fails = 0; const check = (ok, msg) => { console.log(ok ? "ok  " : "FAIL", msg); if (!ok) fails++; }, mem = (z, m) => { z.X.web_midi_in(0xc0, m, 0); z.render(8820); };
+const SEQ = [...PAGES.SEQ, ...PAGES.ARP];
+if (fs.existsSync(O)) {
+  const run = (f, m, s) => { const z = boot(f), L = []; mem(z, m); z.out.length = 0; z.X.web_buttons(1 << B.PLAY); for (let i = 0; i < s * 44100; i += 16) { if (i === 1600) z.X.web_buttons(0); z.X.web_render(16); for (const p of [z.X.web_out_l(), z.X.web_out_r()]) L.push(...new Float32Array(z.X.memory.buffer, p, 16)); for (let v; (v = z.X.web_midi_out()) >= 0;) z.out.push([i, v]); } return [L, J(z.out)]; };
+  for (let m = 0; m < 8; m++) { const s = m ? 12 : 40, a = run(F, m, s), b = run(O, m, s); check(a[1] === b[1] && a[0].every((v, i) => v === b[0][i]), `memory ${m + 1}, ${s} s: every sample as in 0.19`); }
+  const a = boot(F), b = boot(O); check(J([...a.save()]) === J([...b.save()]), "the store as it was");
+  const act = (f) => { const z = boot(f); mem(z, 3); z.go("CYC"); z.keys(4); z.turn(E.K3, 2); z.turn(E.K4, 3); z.shift(() => z.keys(3)); z.go("PAT"); z.turn(E.K2, 3); z.keys(7); z.keys(9); z.turn(E.K3, 2); z.turn(E.K4, -2); z.go("TOOLS"); z.turn(E.K1, 2); z.turn(E.K2, 3); z.keys(7); z.go("TUPL"); z.turn(E.K2, 2); z.turn(E.K3, 9); z.go("COND"); z.turn(E.K1, 4); z.turn(E.K3, 1); z.go("MAP"); z.turn(E.K2, 2); z.turn(E.K3, 7); z.go("SNAP"); z.shift(() => z.keys(12)); return J([...z.save()]); }; check(act(F) === act(O), "the same turns and keys on the pages, the same store");
+}
+{ const z = boot(F); mem(z, 1); z.go("PAT"); const hint = (y) => y.px(0, 20, 200, 14).filter((v) => v).length; check(hint(z) > 200, "PAT: how to clear, under the title"); z.tap(B.PLAY); z.render(88200); z.turn(E.K1, 3); const n = hint(z); z.tap(B.PLAY); check(n > 200, "playing, a knob turned: still there"); z.sbtn(B.REC); z.tap(B.SAVE); z.render(88200); z.keys(7); const S = z.save(), y = boot(F, S); mem(y, 1); y.go("PAT"); y.render(4410); check(y.px(34, 35, 192, 142).join() !== boot(F).px(34, 35, 192, 142).join(), "SEL + REC, SAVE: empty, a note goes in");
+  z.turn(E.K1, 127); z.turn(E.K1, 127); z.keys(26); z.keys(0); check(z.px(34, 35, 192, 142).filter((v) => v).length > 1000, "SCROLL to its end and back by a key"); }
+console.log(fails ? fails + " FAILED" : "ALL PASSED");

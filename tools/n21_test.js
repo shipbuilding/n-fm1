@@ -1,0 +1,44 @@
+// N 0.21: what every page has at its top; VAR MOVES' CHANCE; the sound and the store as in 0.20.   node n21_test.js firmware.wasm
+const fs = require("fs"), { boot, B, E, PAGES, ROW, CELL, K, old1, old13 } = require("./panel.js"), F = process.argv[2], O = __dirname + "/../build/old/n-0.20.wasm", J = JSON.stringify, BAR = 88200;
+let fails = 0; const check = (ok, msg) => { console.log(ok ? "ok  " : "FAIL", msg); if (!ok) fails++; }, mem = (z, m) => { z.X.web_midi_in(0xc0, m, 0); z.render(8820); };
+const ALL = Object.values(PAGES).flat(), LIST = ["PTRN", "DENS", "ORDER", "TRANS", "TUPL"], KN = (z, k) => z.px(k * 60, 178, 60, 54).join(), MV = 11584 + 192;
+const cells = (z) => LIST.map((_, r) => "abcdef"[[0, 1, 2, 3, 4, 5].findIndex((c) => z.px(51 + c * 23 + 21, 24 + r * 35, 1, 1)[0] === 0xffff)] || "-").join(""); // on VAR: the cells on
+const start = (z) => { z.X.web_buttons(1 << B.PLAY); z.render(16); const t = z.now(); z.X.web_buttons(0); return t; };
+// VAR MOVES: row r (0..4 from the top): its WAY, EVERY (0 OFF 1 2 4 8), CHANCE 0..31
+const set = (z, r, way, every, chance) => { z.go("MOVE"); z.turn(E.K1, -9); if (r) z.turn(E.K1, r); z.turn(E.K2, -9); if (way) z.turn(E.K2, way); z.turn(E.K3, -9); if (every) z.turn(E.K3, every); if (chance !== undefined) { for (let i = 0; i < 40; i++) z.turn(E.K4, -1); for (let i = 0; i < chance; i++) { z.render(11025); z.turn(E.K4, 1); } } };
+const trail = (z, bars) => { z.go("VAR"); const t0 = start(z), a = []; for (let b = 0; b < bars; b++) { z.render(t0 + b * BAR + 30000 - z.now()); a.push(cells(z)); } z.tap(B.PLAY); z.render(8820); return a; };
+const col = (a, r) => a.map((s) => s[r]).join(""), moved = (s) => [...s].filter((c, i) => i && c !== s[i - 1]).length;
+if (fs.existsSync(O)) {
+  const run = (f, m, s) => { const z = boot(f), L = []; mem(z, m); z.out.length = 0; z.X.web_buttons(1 << B.PLAY); for (let i = 0; i < s * 44100; i += 16) { if (i === 1600) z.X.web_buttons(0); z.X.web_render(16); for (const p of [z.X.web_out_l(), z.X.web_out_r()]) L.push(...new Float32Array(z.X.memory.buffer, p, 16)); for (let v; (v = z.X.web_midi_out()) >= 0;) z.out.push([i, v]); } return [L, J(z.out)]; };
+  for (let m = 0; m < 8; m++) { const s = m ? 12 : 40, a = run(F, m, s), b = run(O, m, s); check(a[1] === b[1] && a[0].every((v, i) => v === b[0][i]), `memory ${m + 1}, ${s} s: every sample as in 0.20`); }
+  const long = (f, m) => { const z = boot(f); mem(z, m); if (m === 1) for (let r = 0; r < 5; r++) set(z, r, r === 1 ? 1 : 3, 1); z.out.length = 0; const t = start(z); z.render(44100 * 100); return J(z.out.filter((o) => (o[1] & 0xf0) === 0x90).map((o) => [o[0] - t, ...o.slice(1)])); };
+  for (const m of [0, 1, 5]) { const a = long(F, m); check(a.length > 2000 && a === long(O, m), `memory ${m + 1}${m === 1 ? ", RAND and PEND every bar" : ""}: 100 s of notes as in 0.20`); }
+  const a = boot(F), b = boot(O); check(J([...a.save()]) === J([...b.save()]), "the store as it was");
+  const act = (f) => { const z = boot(f); mem(z, 3); set(z, 2, 1, 3); z.keys(ROW.DENS); z.keys(CELL[2]); z.go("CH"); z.turn(E.K1, 2); z.turn(E.K2, -20); z.go("OSC"); z.turn(E.K1, 5); z.turn(E.SELECT, 1); z.go("VOICE"); z.turn(E.K2, 9); z.go("MTX"); z.turn(E.K1, 2); z.turn(E.K2, 2); z.turn(E.K4, 5); z.go("ENV"); z.turn(E.K1, 9); z.go("LFO"); z.turn(E.K2, 9); z.go("LFO2"); z.turn(E.K1, 40); z.go("GLO"); z.turn(E.K3, 9); z.go("RANGE"); z.turn(E.K2, 3); z.turn(E.K3, 1); z.go("CYC"); z.keys(4); z.turn(E.K3, 2); z.turn(E.K4, 3); z.shift(() => z.keys(3)); z.go("PAT"); z.turn(E.K2, 3); z.keys(7); z.keys(9); z.turn(E.K3, 2); z.turn(E.K4, -2); z.go("TOOLS"); z.turn(E.K1, 2); z.turn(E.K2, 3); z.keys(7); z.go("TUPL"); z.turn(E.K2, 2); z.turn(E.K3, 9); z.go("COND"); z.turn(E.K1, 4); z.turn(E.K3, 1); z.go("MAP"); z.turn(E.K2, 2); z.turn(E.K3, 7); z.go("SNAP"); z.shift(() => z.keys(12)); return J([...z.save()]); }; check(act(F) === act(O), "the same turns and keys on every page, the same store");
+}
+{ // the top: another title each; the dots; a mark while it plays; the memory
+  const z = boot(F), seen = new Set(), bad = []; mem(z, 1); const mark = () => z.px(198, 3, 12, 16).filter((v) => v).length;
+  for (const [b, ps] of Object.entries(PAGES)) for (const [i, p] of ps.entries()) { if (p === "VAR") continue; z.go(p); z.render(4410); const line = z.px(90, 9, 96, 4), t = z.px(90, 2, 86, 18).join(), d = []; for (let x = 0; x < 92; x++) { const at = (dx) => [0, 1, 2, 3].map((y) => line[y * 96 + x + dx]); if (at(0).every((v) => v && v === line[x]) && [1, 2, 3].every((k) => at(k).every((v) => v === line[x])) && at(4).every((v) => !v)) d.push(line[x]); } if (d.length !== (ps.length > 1 ? ps.length : 0) || d.some((v, k) => (v === d[i]) !== (k === i))) bad.push(`${p} ${d.length}`); if (mark()) bad.push(p + " mark"); if (seen.has(t)) bad.push(p + " title"); seen.add(t); }
+  check(!bad.length && seen.size === ALL.length - 1, `every page: its name, a dot for each of its button's, its own lit ${bad}`);
+  z.tap(B.PLAY); const no = ALL.filter((p) => { z.go(p); z.render(4410); return mark() < 30; }); check(!no.length, `playing: the mark, on every page ${no}`); z.tap(B.PLAY); z.go("VAR"); check(!mark(), "stopped: gone");
+}
+{ // CHANCE: KNOB4; TAKE with SEL
+  const z = boot(F); mem(z, 1); const s0 = z.save(); set(z, 3, 0, 1); const full = KN(z, 3), k = z.save(); z.turn(E.K4, -5); const s1 = z.save(), d = [...s1.keys()].filter((i) => s1[i] !== k[i]); check(KN(z, 3) !== full && d.length > 0 && d.every((i) => i >= MV + 33 && i < MV + 66), `KNOB4: CHANCE, in the memory's own bytes (${d.length})`);
+  const row = () => z.px(204, 36 + 3 * 29, 36, 27).filter((v) => v === 0xffff).length; check(row() > 10, "its row says so"); z.turn(E.K4, 5); check(KN(z, 3) === full && !row() && J([...z.save()]) === J([...k]), "back at 100: nothing there, in the store neither");
+  z.X.web_buttons(8); z.render(3200); const tk = KN(z, 3); z.turn(E.K4, -1); const t2 = KN(z, 3); z.X.web_buttons(0); z.render(3200); check(tk !== full && t2 !== tk && KN(z, 3) === full, "SEL held: KNOB4 is TAKE; let go: CHANCE, as it was"); void s0;
+  const all = (s) => { const y = boot(F, s); for (let m = 0; m < 8; m++) { mem(y, m); y.go("MOVE"); y.turn(E.K1, -9); for (let r = 0; r < 5; r++) { if (KN(y, 3) !== full) return false; y.turn(E.K1, 1); } } return true; };
+  const old = fs.readdirSync(__dirname + "/fixtures").filter((f) => f.endsWith(".store")); check(all() && all(old1()) && all(old13()) && old.every((f) => all(new Uint8Array(fs.readFileSync(__dirname + "/fixtures/" + f)))), `the songs, and the ${old.length} stores of older versions: 100 % everywhere`);
+}
+{ // what it does: every bar a draw; missed, it stays and goes on from there; each row its own; PLAY: the same again
+  const z = boot(F); mem(z, 1); for (let r = 0; r < 5; r++) set(z, r, [0, 0, 1, 2, 3][r], 1, 16); const S = z.save(), a = trail(z, 97), n = LIST.map((_, r) => moved(col(a, r)));
+  check(n.every((v) => v > 30 && v < 68), `51 %, a bar each: ${n} moves in 96 bars`); check(new Set(LIST.map((_, r) => [...col(a, r)].map((c, i, s) => +(i && c !== s[i - 1])).join(""))).size === 5, "each row at its own bars");
+  const seq = [...col(a, 1)].filter((c, i, s) => !i || c !== s[i - 1]).join(""); check(seq.split("").every((c, i) => !i || "abcdef".indexOf(c) === ("abcdef".indexOf(seq[i - 1]) + 1) % 6), `SEQ: none left out (${seq.slice(0, 14)})`);
+  const pend = [...col(a, 2)].filter((c, i, s) => !i || c !== s[i - 1]).join("").slice(0, 22); check("abcdefedcbabcdefedcbabcdef".includes(pend), `PEND: ${pend}`); const rt = [...col(a, 3)].filter((c, i, s) => !i || c !== s[i - 1]).join(""); check("acdacdacdacdacdacdacdacdacdacdacdacdacd".startsWith(rt.slice(0, 30)), `ROUTE: ${rt.slice(0, 14)}`);
+  const run = (f) => { const y = boot(F, S); mem(y, 1); if (f) f(y); return trail(y, 24); }, b = run(), c = run(); check(J(b) === J(c) && J(b) === J(a.slice(0, 24)), "after power-off, from PLAY: the same moves"); const s2 = run((y) => { y.sbtn(B.PLAY); y.render(88200); }); check(J(s2) !== J(b), "NEW SEED: others");
+  if (fs.existsSync(O)) { const y = boot(O, S); mem(y, 1); y.go("VAR"); start(y); y.render(BAR); check(J([...y.save()].slice(0, 100)) === J([...S].slice(0, 100)), "0.20 opens that store"); }
+}
+{ // 0 %: never by itself; a key, the arrow, a snapshot always; few and many
+  const z = boot(F); mem(z, 1); set(z, 1, 0, 1, 0); check(moved(col(trail(z, 12), 1)) === 0, "0 %: it stays"); z.keys(ROW.DENS); z.keys(CELL[3]); check(cells(z)[1] === "d", "a key: moved"); z.keys(K.ON); check(cells(z)[1] === "e", "the arrow: the next"); const c = cells(z)[1]; z.keys(K.LOT); check(cells(z)[1] !== c, "by lot: another");
+  for (const [v, lo, hi] of [[6, 6, 30], [25, 66, 90]]) { const y = boot(F); mem(y, 1); set(y, 1, 0, 1, v); const n = moved(col(trail(y, 97), 1)); check(n >= lo && n <= hi, `${Math.floor(v * 100 / 31)} %: ${n} of 96`); }
+}
+console.log(fails ? fails + " FAILED" : "ALL PASSED");

@@ -1,0 +1,18 @@
+// N 1.0 is 0.27: the same sound, pages and store, and each reads the other's store; but VAR's cells: no pictures in ORDER's, no place in the route
+//   node n100_test.js firmware.wasm
+const fs = require("fs"), { boot, B, E, SNAP, varPlain } = require("./panel.js"), F = process.argv[2], O = __dirname + "/../build/old/n-0.27.wasm";
+let fails = 0; const check = (ok, msg) => { console.log(ok ? "ok  " : "FAIL", msg); if (!ok) fails++; }, mem = (z, m) => { z.X.web_midi_in(0xc0, m, 0); z.render(8820); };
+const PG = ["VAR", "MOVE", "CH", "OSC", "VOICE", "MTX", "ENV", "LFO", "LFO2", "GLO", "RANGE", "COND", "MAP", "SNAP", "CYC", "PAT", "TOOLS", "TUPL"];
+const play = (z, s) => { let h = 0, pk = 0; z.X.web_buttons(1 << B.PLAY); const L = z.X.web_out_l(), R = z.X.web_out_r(); for (let i = 0; i < s * 44100; i += 16) { if (i === 1600) z.X.web_buttons(0); if (i === 220000) z.X.web_keys(1 << SNAP[1]); if (i === 223200) z.X.web_keys(0); z.X.web_render(16); const a = new Int32Array(z.X.memory.buffer, L, 16), b = new Int32Array(z.X.memory.buffer, R, 16); for (let j = 0; j < 16; j++) { h = Math.imul(h ^ a[j], 16777619) ^ b[j]; if (a[j]) pk = 1; } } return pk ? h : NaN; };
+const ROWY = [0, 1, 2, 3, 4].map((i) => 24 + i * 35), cx = (c) => 51 + c * 23;
+const fb = (z, p) => p === "VAR" ? varPlain(z.fb()) : z.fb();
+const screens = (z) => PG.map((p) => { z.go(p); return fb(z, p).join(); }).join("|");
+{ const bad = []; let green = 0; for (let m = 0; m < 8; m++) { const z = boot(F); mem(z, m); z.go("VAR"); for (let c = 0; c < 6; c++) { const a = z.px(cx(c) + 1, ROWY[2] + 1, 15, 28), b = z.px(cx(c) + 1, ROWY[2] + 1, 20, 13); if (new Set([...a, ...b]).size > 1) bad.push(m + 1 + "abcdef"[c]); for (const y of ROWY) green += z.px(cx(c) + 16, y + 1, 5, 8).filter((v) => v === (130 >> 3 << 11 | 255 >> 2 << 5 | 140 >> 3)).length; } } check(!bad.length, "ORDER's cells: the letter alone " + bad); check(!green, "no green number in a cell"); }
+if (fs.existsSync(O)) {
+  const a = [], b = []; for (let m = 0; m < 8; m++) { const s = m ? 12 : 40, p = boot(F), q = boot(O); mem(p, m); mem(q, m); if (play(p, s) !== play(q, s)) a.push(m + 1); const u = boot(F), v = boot(O); mem(u, m); mem(v, m); if (screens(u) !== screens(v)) b.push(m + 1); }
+  check(!a.length, "the eight songs sound as in 0.27 " + a); check(!b.length, `the ${PG.length} pages, in each memory, as in 0.27, but for that ` + b);
+  /* (not GLO: its knobs may leave it waiting for a clock from outside, silent) */ const edit = (f) => { const z = boot(f); for (let m = 0; m < 8; m++) { mem(z, m); for (const p of ["VAR", "MAP", "CYC", "PAT", "OSC"]) { z.go(p); for (let k = 0; k < 4; k++) z.turn(E.K1 + k, (m & 1 ? 1 : -1) * (k + 1)); } z.go("SNAP"); z.turn(E.K2, m % 4); z.turn(E.K3, m % 5); z.turn(E.K4, m); z.save(); } return z.save(); };
+  const so = edit(O), sn = edit(F); check(so.join() !== boot(O).save().join(), "(the store is not the factory's)"); check(so.join() === sn.join(), `the same store (${so.length})`);
+  for (const [from, s, to] of [["0.27", so, F], ["1.0", sn, O]]) { const d = []; const w = boot(to, s).save(); check(w.join() === s.join(), `${from}'s store read by the other and saved: nothing changed`); for (let m = 0; m < 8; m++) { const p = boot(F, s), q = boot(O, s); mem(p, m); mem(q, m); if (screens(p) !== screens(q)) d.push("screens " + (m + 1)); mem(p, m); mem(q, m); if (play(p, 6) !== play(q, 6)) d.push("sound " + (m + 1)); } check(!d.length, `${from}'s store: the eight memories look and sound the same ` + d); }
+} else console.log("    no 0.27");
+console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exit(fails ? 1 : 0);

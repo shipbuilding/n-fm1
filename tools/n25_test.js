@@ -1,0 +1,19 @@
+// N 0.25: the engine's name larger on the sound's pages; the longest beside the octave and MOD; the sound, the keys and the store as in 0.24
+//   node n25_test.js firmware.wasm [OUT.png]
+const fs = require("fs"), { boot, sheet, B, E } = require("./panel.js"), F = process.argv[2], O = __dirname + "/../build/old/n-0.24.wasm", BLACK = (a) => a.every((v) => !v);
+let fails = 0; const check = (ok, msg) => { console.log(ok ? "ok  " : "FAIL", msg); if (!ok) fails++; }, mem = (z, m) => { z.X.web_midi_in(0xc0, m, 0); z.render(8820); };
+const SND = ["OSC", "VOICE", "MTX", "ENV", "LFO", "LFO2"], bad = [];
+if (fs.existsSync(O)) {
+  const run = (f, m, s) => { const z = boot(f); mem(z, m); let h = 0; z.X.web_buttons(1 << B.PLAY); const L = z.X.web_out_l(), R = z.X.web_out_r(); for (let i = 0; i < s * 44100; i += 16) { if (i === 1600) z.X.web_buttons(0); z.X.web_render(16); const a = new Int32Array(z.X.memory.buffer, L, 16), b = new Int32Array(z.X.memory.buffer, R, 16); for (let j = 0; j < 16; j++) h = Math.imul(h ^ a[j], 16777619) ^ b[j]; } return h; };
+  const d = []; for (let m = 0; m < 8; m++) if (run(F, m, m ? 12 : 40) !== run(O, m, m ? 12 : 40)) d.push(m + 1); check(!d.length, "the eight songs sound as in 0.24 " + d);
+  const st = (f) => { const z = boot(f); mem(z, 1); for (const p of [...SND, "MAP", "CYC", "PAT"]) { z.go(p); for (let k = 0; k < 4; k++) z.turn(E.K1 + k, 3 - k); z.turn(E.SELECT, 1); z.turn(E.ALGO, 2); } return z.save().join(); }; check(st(F) === st(O), "the same turns: the same store");
+  const a = boot(F), b = boot(O), other = []; for (const z of [a, b]) mem(z, 1); for (const p of ["MOVE", "CH", "GLO", "RANGE", "CYC", "PAT", "TOOLS", "TUPL"]) { a.go(p); b.go(p); if (a.fb().join() !== b.fb().join()) other.push(p); } check(!other.length, "every other page (but VAR and ARP's: n26_test, n27_test) as it was " + other);
+  for (const p of SND) { a.go(p); b.go(p); if (a.px(0, 0, 240, 19).join() !== b.px(0, 0, 240, 19).join() || a.px(0, 34, 240, 206).join() !== b.px(0, 34, 240, 206).join()) bad.push(p); } check(!bad.length, "the sound's pages: only line 2 is another " + bad); }
+{ // every engine and chord, INV 3, octaves, LINE and MOD: a gap before what is on the right
+  let tight = 0; const hit = [], none = []; for (const mod of [0, 1]) for (const oct of [0, 1]) { const z = boot(F); mem(z, 1); if (mod) { z.go("GLO"); z.turn(E.K4, 1); } z.go("VOICE"); z.turn(E.K1, 127); z.go("OSC"); if (oct) z.tap(B.OCTUP); 
+    for (let e = 0; e < 8; e++) { for (let c = 0; c < 17; c++) { const l = z.px(0, 19, 240, 15), col = Array.from({ length: 240 }, (_, x) => { for (let y = 0; y < 15; y++) if (l[y * 240 + x]) return 1; return 0; }).join(""); const edge = 237 - (mod ? 22 : 0) - 40; if (oct && !col.slice(edge - 4, edge).match(/^0+$/)) { const kit = z.px(edge, 20, 40, 14); if (!BLACK(kit)) hit.push([mod, e, c]); } if (!/1/.test(col.slice(0, 20))) none.push([e, c]); tight++; z.turn(E.ALGO, 1); } z.turn(E.SELECT, 1); } }
+  { const z = boot(F); z.go("OSC"); check(BLACK(z.px(0, 19, 240, 2)), "2 px free under the parts"); }
+  check(!hit.length, `${tight} names: none runs into the octave ${hit.slice(0, 5).join(" | ")}`); check(!none.length, "all have a name"); }
+if (process.argv[3]) { const list = []; const at = (f, m, p, g) => { const z = boot(f); mem(z, m); g && g(z); z.go(p); return z.fb(); }; const long = (z) => { z.go("GLO"); z.turn(E.K4, 1); z.go("OSC"); z.turn(E.SELECT, 6); z.turn(E.ALGO, 15); z.go("VOICE"); z.turn(E.K1, 127); z.go("OSC"); z.tap(B.OCTUP); };
+  const S = [[1, "OSC"], [0, "ENV"], [1, "LFO"], [2, "VOICE"], [1, "MTX"], [1, "OSC", long]]; for (const row of [S.slice(0, 3), S.slice(3)]) for (const f of [O, F]) for (const [m, p, g] of row) list.push(at(f, m, p, g)); sheet(process.argv[3], list, 3, 2); }
+console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exit(fails ? 1 : 0);

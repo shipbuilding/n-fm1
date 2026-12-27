@@ -1,0 +1,10 @@
+{
+  "name": "N",
+  "version": "1.0",
+  "identity": "FM-1_45",
+  "options": {
+    "usb_audio": false,
+    "trs_midi": true,
+    "midi_clock": true
+  }
+}
