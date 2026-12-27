@@ -7,6 +7,7 @@ Nは、M-VAVE FM-1用のカスタムファームウェアです（バージョ�
 **[Cycling '74](https://cycling74.com/)のMにインスパイアされています。** Mは1987年にIntelligent Musicから発売され、のちにCycling '74が引き継いで販売しました。作者はMacintosh PlusでMを使っていました。NはMの公式版ではなく、Mの制作者とは関係ありません。
 
 - **ブラウザで試す**：<https://shipbuilding.github.io/n-fm1/>（同じファームウェアをWebAssemblyにしたもの）
+- **チートシート**（A4・1枚）：[PDF](docs/cheatsheet_ja.pdf)・[PNG](docs/cheatsheet_ja.png)（英語版：[PDF](docs/cheatsheet.pdf)・[PNG](docs/cheatsheet.png)）
 - **英語のマニュアル**：[README.md](README.md)
 
 書き込みは自己責任でお願いします。土台は[foma](https://github.com/konsumer/foma)とFeluccaのプラットフォーム、ライセンスはGPL-3.0-onlyです。

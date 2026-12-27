@@ -7,6 +7,7 @@
     "synth"
   ],
   "play": "https://shipbuilding.github.io/n-fm1/",
+  "cheat": "https://github.com/shipbuilding/n-fm1/blob/main/docs/cheatsheet.pdf",
   "image": "docs/card.png",
   "color": "#5AC8FF",
   "sounds": "none",

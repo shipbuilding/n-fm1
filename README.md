@@ -12,6 +12,7 @@ released it later. N's author used it on a Macintosh Plus. N is not an official 
 By **oasi instruments**. Made with [foma](https://github.com/konsumer/foma) on Felucca's platform. GPL-3.0-only.
 
 - **Try it in your browser**: <https://shipbuilding.github.io/n-fm1/> (the same firmware, compiled to WebAssembly)
+- **Cheat sheet** (one A4 page): [PDF](docs/cheatsheet.pdf) · [PNG](docs/cheatsheet.png) · Japanese: [PDF](docs/cheatsheet_ja.pdf) · [PNG](docs/cheatsheet_ja.png)
 - **Japanese manual**: [README_ja.md](README_ja.md)
 
 Version **1.0**. Installing firmware is at your own risk.

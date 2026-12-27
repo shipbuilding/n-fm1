@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<!-- N's cheat sheet: open in Chrome (#ja: Japanese). tools/cheatsheet.sh makes docs/cheatsheet*.pdf and .png -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>N cheat sheet</title>
+<style>
+@page { size: A4 landscape; margin: 0 }
+:root { --bg: #0d0f1c; --panel: #161a2c; --line: #2a3050; --ink: #e9ebf5; --dim: #a3a9c6; --c1: #5ac8ff; --c2: #ffaa3c; --c3: #be96ff; --c4: #ff6ebe; --row: #ffcd3c; --go: #82ff8c }
+* { box-sizing: border-box; margin: 0; padding: 0 }
+html, body { width: 297mm; height: 210mm; overflow: hidden; background: var(--bg); color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact }
+body { font: 7.6pt/1.3 Inter, "Noto Sans CJK JP", sans-serif; padding: 6mm 7mm 4.5mm; display: flex; flex-direction: column; gap: 2.6mm }
+body.ja { font-family: Inter, "Noto Sans CJK JP", sans-serif; font-size: 7.3pt }
+header { display: flex; align-items: flex-end; gap: 5mm }
+header h1 { font: 800 23pt/.9 Inter, sans-serif }
+header .sub { color: var(--dim); font-size: 9pt }
+header .bar { margin-left: auto; display: flex; gap: 1.2mm; font: 700 7.4pt/5mm Inter, "Noto Sans CJK JP", sans-serif; color: #10121f }
+header .bar i { font-style: normal; padding: 0 2.6mm; border-radius: .9mm }
+.top { display: grid; grid-template-columns: 158mm 1fr; gap: 3mm }
+.low { flex: 1; grid-template-rows: minmax(0, 1fr); display: grid; grid-template-columns: 1.05fr 1.02fr 1.02fr 1.04fr; gap: 3mm; min-height: 0 }
+.col { display: flex; flex-direction: column; gap: 2.6mm; min-height: 0 }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 1.8mm; padding: 2mm 2.6mm }
+.col section:last-child { flex: 1 }
+h2 { font: 700 8.4pt/1.1 Inter, "Noto Sans CJK JP", sans-serif; color: var(--c1); margin-bottom: 1.2mm }
+table { width: 100%; border-collapse: collapse }
+td, th { padding: .42mm 1mm .42mm 0; vertical-align: top; text-align: left }
+th { color: var(--dim); font-weight: 600; font-size: 6.8pt }
+tr + tr td { border-top: 1px solid #222844 }
+td.k { white-space: nowrap; font-weight: 700; width: 1%; padding-right: 2mm }
+kbd { font: 700 6.8pt/1 Inter, sans-serif; background: #2b3150; border: 1px solid #454d75; border-radius: .8mm; padding: .25mm .9mm; white-space: nowrap }
+.dim { color: var(--dim) }
+td.eng { font-size: 6.9pt; white-space: nowrap }
+.pages td { font-size: 7pt; padding-top: .5mm; padding-bottom: .5mm; white-space: nowrap }
+.pages tr.same td { border-top: 0 }
+.pages td.pg { font-weight: 700; color: var(--row) }
+ol { padding-left: 3.6mm } li + li { margin-top: .2mm }
+p + p, table + p, ol + p { margin-top: 1mm }
+.dev { padding: 0; overflow: hidden }
+.dev svg { display: block; width: 100% }
+svg text { font-family: Inter, "Noto Sans CJK JP", sans-serif; text-anchor: middle; fill: var(--ink) }
+footer { display: flex; color: var(--dim); font-size: 7pt; gap: 6mm }
+footer span:last-child { margin-left: auto }
+</style>
+</head>
+<body>
+<header><h1>N</h1><div class="sub" id="sub"></div><div class="bar" id="bar"></div></header>
+<div class="top"><section class="dev" id="dev"></section><section id="pages"></section></div>
+<div class="low" id="low"></div>
+<footer><span id="f1"></span><span id="f2"></span><span>oasi instruments · github.com/shipbuilding/n-fm1</span></footer>
+<script>
+const ja = location.hash === '#ja'
+if (ja) document.body.classList.add('ja'), document.documentElement.lang = 'ja'
+const T = (en, j) => (ja ? j : en), $ = (id) => document.getElementById(id)
+const K = (s) => s.split('+').map((x) => `<kbd>${x}</kbd>`).join('+')
+const rows = (r) => `<table>${r.map(([a, b]) => `<tr><td class="k">${a}</td><td>${b}</td></tr>`).join('')}</table>`
+const sec = (h, body) => `<section><h2>${h}</h2>${body}</section>`
+
+// ---- the panel, placed as web/app.js has it (1000 wide)
+const C = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)']
+const tx = (x, y, s, size = 14, o = '') => `<text x="${x}" y="${y}" font-size="${size}" ${o}>${s}</text>`
+const knob = (x, y, name, does, col = 'var(--ink)') => tx(x, y - 34, name, 14, 'font-weight="700"') +
+  `<circle cx="${x}" cy="${y}" r="24" fill="#2b3150" stroke="#59628f" stroke-width="2"/><line x1="${x}" y1="${y - 8}" x2="${x}" y2="${y - 21}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>` + tx(x, y + 42, does, 13.5, `style="fill:${col}"`)
+const btn = (x, y, w, h, name, on) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="${on ? '#3b4678' : '#2b3150'}" stroke="${on ? 'var(--row)' : '#59628f'}" stroke-width="2"/>` + tx(x + w / 2, y + h / 2 + 5, name, 14.5, 'font-weight="700"')
+let g = knob(82, 62, 'MASTER', T('volume', '音量'), 'var(--dim)') + knob(212, 62, 'SELECT', T('X · engine', 'X・音源')) + knob(82, 172, 'PRESETS', T('memory 1–8', 'メモリー1〜8')) + knob(212, 172, 'ALGORITHM', T('Y · chord', 'Y・和音'))
+g += btn(42, 244, 82, 38, 'OCT−') + btn(172, 244, 82, 38, 'OCT+')
+g += `<rect x="306" y="30" width="236" height="236" rx="8" fill="#000" stroke="#59628f" stroke-width="2"/><image href="../docs/card.png" x="312" y="36" width="224" height="224" style="image-rendering:pixelated"/>` + tx(424, 286, T('VAR, the main screen', 'メイン画面のVAR'), 13.5, 'style="fill:var(--dim)"')
+for (let i = 0; i < 4; i++) g += knob(622 + i * 102, 62, `KNOB${i + 1}`, T('part ', 'CH') + (i + 1), C[i])
+;['FX SEL ENV LFO EDIT GLO', 'HOME SAVE ARP SEQ PLAY REC'].forEach((r, j) => r.split(' ').forEach((n, i) => (g += btn(590 + i * 63, 150 + j * 62, 56, 48, n, n === 'SEL' || n === 'FX' || n === 'HOME'))))
+g += tx(777, 286, T('SEL is the shift button', 'SELがSHIFTの役目'), 13.5, 'style="fill:var(--dim)"')
+const Y = 322, P = 60, X0 = 20, W = 'FGABCDEFGABCDEFG'
+for (let i = 0; i < 16; i++) {
+  const x = X0 + i * P, m = i < 4, c = i < 10, f = m ? C[i] : c ? '#f4f5fa' : '#a9d8f5', s = m ? i + 1 : c ? 'ABCDEF'[i - 4] : i - 9
+  g += `<rect x="${x + 2}" y="${Y}" width="${P - 4}" height="196" rx="5" fill="${f}"/>` + tx(x + P / 2, Y + 160, s, 32, 'font-weight="800" style="fill:#10121f"') + tx(x + P / 2, Y + 185, W[i], 13.5, 'style="fill:#4a5070"')
+}
+;[[0, 'PTRN'], [1, 'DENS'], [2, 'ORDER'], [4, 'TRANS'], [5, 'TUPL'], [7, '→'], [8, '||'], [9, '?'], [11, 'TAP'], [12, 'TOP'], [14, 'UNDO']].forEach(([a, n], i) => {
+  const x = X0 + (a + 1) * P
+  g += `<rect x="${x - 26}" y="${Y - 4}" width="52" height="118" rx="5" fill="#10121f" stroke="${i < 5 ? 'var(--row)' : '#59628f'}" stroke-width="2"/>` + tx(x, Y + 98, n, n.length > 3 ? 14 : n.length > 2 ? 15 : 22, `font-weight="700" style="fill:${i < 5 ? 'var(--row)' : 'var(--ink)'}"`)
+})
+const under = (a, b, s) => `<path d="M${X0 + a * P + 6} ${Y + 204}v6H${X0 + b * P - 6}v-6" fill="none" stroke="var(--dim)" stroke-width="2"/>` + tx(X0 + (a + b) / 2 * P, Y + 228, s, 15, 'font-weight="600"')
+g += under(0, 4, T('mute part 1–4', 'CH1〜4のミュート')) + under(4, 10, T('cell A–F of the chosen row', '選んだ行のマスA〜F')) + under(10, 16, T('snapshot 1–6', 'SNAP 1〜6'))
+$('dev').innerHTML = `<svg viewBox="0 0 1000 562">${g}</svg>`
+
+// ---- pages
+const V = T('as drawn', '左の図'), S = T('play the part', 'CHの音を弾く')
+const PG = [
+  ['HOME', 'VAR', T('part 1', 'CH1'), T('part 2', 'CH2'), T('part 3', 'CH3'), T('part 4', 'CH4'), V],
+  ['', 'VAR MOVES', 'ROW', 'WAY', 'EVERY', 'CHANCE', V],
+  ['', 'CH', 'ORDER', 'DENSITY', 'TRANS', 'TIME', T('transpose it', '移調（再生中）')],
+  ['EDIT', 'OSC', T('by engine', '音源ごと'), T('by engine', '音源ごと'), 'CUTOFF', 'RESO', S],
+  ['', 'VOICE', 'INVERT', 'WIDTH', 'GLIDE', 'DRIVE', S],
+  ['', 'MTX', 'ROUTE', 'SOURCE', 'DEST', 'AMOUNT', S],
+  ['ENV', 'ENV', 'ATTACK', 'DECAY', 'SUSTAIN', 'RELEASE', S],
+  ['LFO', 'LFO', 'RATE', 'DEPTH', 'TARGET', 'ENV&gt;F', S],
+  ['', 'LFO2', 'SHAPE', 'KEYSYNC', 'PHASE', 'FADE', S],
+  ['GLO', 'GLOBAL', 'TEMPO', 'SYNC', 'SWING', 'OUTPUT', V],
+  ['', 'TEMPO RANGE', 'LOW', 'HIGH', 'BY', 'EVERY', V],
+  ['ARP', 'COND', 'RANGE X', 'RANGE Y', 'EVERY', 'AUTO', V],
+  ['', 'MAP', 'CH', 'PARAM', 'X AMT', 'Y AMT', V],
+  ['', 'SNAP', 'RECALL', 'WAY', 'EVERY', 'LAST', T('snapshots 1–16', 'SNAP 1〜16')],
+  ['SEQ', 'CYC', 'CYCLE', 'STEP', 'LEVEL', 'LENGTH', T('steps 1–16', '段1〜16')],
+  ['', 'PAT', 'SCROLL', 'STEP', 'NOTE', 'LENGTH', T('write notes', '音を書く')],
+  ['', 'TOOLS', 'ROTATE', 'PITCH', 'SPREAD', 'REVERSE', T('see Patterns', '「パターン」参照')],
+  ['', 'TUPLET', 'CH', 'RATIO', 'CHANCE', 'STAY', T('F G A B: one now', 'F G A Bで1回')]
+]
+$('pages').innerHTML = `<h2>${T('Pages: press the same button again for the next', '画面（同じボタンをもう一度押すと次へ）')}</h2><table class="pages"><tr><th></th><th></th><th>KNOB1</th><th>KNOB2</th><th>KNOB3</th><th>KNOB4</th><th>${T('Keys', '鍵盤')}</th></tr>${PG.map((r) => `<tr class="${r[0] ? '' : 'same'}"><td>${r[0] ? K(r[0]) : ''}</td><td class="pg">${r[1]}</td>${r.slice(2, 6).map((c) => `<td>${c}</td>`).join('')}<td class="dim">${r[6]}</td></tr>`).join('')}</table>`
+
+// ---- below
+const row = (n) => `<span style="color:var(--row)">${n}</span>`
+const c1 = sec(T('First sounds', 'まず鳴らす'), `<ol>
+<li>${T(`${K('PLAY')}: memory 1 plays, and moves on.`, `${K('PLAY')}でメモリー1が鳴り、ひとりでに進む。`)}</li>
+<li>${T('A black key on the left picks a row.', '左の黒鍵で行を選ぶ。')}</li>
+<li>${T('White keys A–F switch its cells.', '白鍵A〜Fでマスを切り替える。')}</li>
+<li>${T('KNOB1–4 change its value for parts 1–4.', 'KNOB1〜4でCH1〜4の値を変える。')}</li>
+<li>${T('PRESETS picks another memory.', 'PRESETSで別のメモリーへ。')}</li></ol>`) +
+sec(T('VAR: the five rows', 'VARの5つの行'), rows([
+  [row('PTRN'), T('the patterns; knobs: level', 'パターン。ノブは音量')],
+  [row('DENS'), T('how often a note plays, 0–100', '音が鳴る割合、0〜100')],
+  [row('ORDER'), '<span style="font-size:.93em;white-space:nowrap">SEQ REV PEND RAND URN DRNK SHUF</span>'],
+  [row('TRANS'), T('transpose, −24 to +24 semitones', '移調、−24〜+24半音')],
+  [row('TUPL'), T(`tuplets: chance; ${K('SEL')}+knob: ratio`, `連符。ノブは確率、${K('SEL')}＋ノブで比率`)]
+])) + sec(T('More change', '変化をつける'), rows([
+  ['CYC', T('three cycles a part that drift apart', 'CHごとに3つの周期がずれて回る')],
+  ['COND', T('one point, X and Y, moves many values', 'XとYの1点で多くの値を動かす')],
+  ['MAP', T('how far X and Y move each part', 'XとYで何をどれだけ動かすか')],
+  ['SNAP', T('EVERY plays the snapshots in turn', 'EVERYで場面を自動で送る')]
+]))
+const c2 = sec(T('Playing VAR', 'VARで演奏する'), rows([
+  [T('→&ensp;||&ensp;?', '→&ensp;||&ensp;?'), T(`next cell, stop / go, by lot (${K('SEL')}: all rows)`, `次のマス、自動の停止と再開、くじ引き（${K('SEL')}＋で全部の行）`)],
+  ['TAP', T('tap the tempo', 'たたいてテンポを決める')],
+  ['TOP', T('all parts from step 1, next bar', '次の小節で全CHを頭から')],
+  ['UNDO', T('back to before the last snapshot', 'SNAPを呼び出す前に戻る')],
+  [K('SEL') + T('+cell', '＋マス'), T('put what is on now into that cell', 'いまの値をそのマスに入れる')],
+  [K('SEL') + '+snap', T('store it (not sounds or tempo)', '場面を覚える（音色とテンポ以外）')],
+  [T('route', '順路'), T('hold a cell 0.3 s, then press the others in order', 'マスを0.3秒押したまま、ほかのマスを順に押す')],
+  [K('FX'), T('hold: these keys anywhere; tap: stay', '押すあいだ、どの画面でもこの鍵盤。短く押すと固定')]
+])) + sec(T('VAR MOVES: rows by themselves', 'VAR MOVES（行の自動送り）'), rows([
+  ['WAY', 'SEQ PEND ROUTE RAND'],
+  ['EVERY', T('OFF, 1, 2, 4 or 8 bars', 'OFF、1、2、4、8小節')],
+  ['CHANCE', T('that it moves on rather than stays', '次へ進む確率')],
+  ['TAKE', T(`${K('SEL')}+KNOB4: NOW, BEAT or BAR`, `${K('SEL')}＋KNOB4。切り替わる区切り（NOW BEAT BAR）`)]
+]))
+const c3 = sec(T('Hold SEL', 'SELを押しながら'), rows([
+  [K('OCT−') + ' <kbd>OCT+</kbd>', T('choose the part to edit', '編集するCHを選ぶ')],
+  ['PRESETS', T('tempo, on every page', 'テンポ（どの画面でも）')],
+  [T('page button', '画面のボタン'), T('the page before', '前の画面へ戻る')],
+  [K('REC'), T('empty the pattern (asks)', 'パターンを空にする（確認あり）')],
+  [K('SAVE'), T('load the factory piece (asks)', '工場出荷の曲を呼び出す（確認あり）')],
+  ['KNOB1', T('on CYC: what it moves', 'CYC：周期が動かすもの')],
+  ['KNOB2', T('on MAP: which sound knob', 'MAP：動かす音色のノブ')],
+  ['KNOB3', T('on GLOBAL: twice the tempo', 'GLOBAL：2倍の速さ')]
+])) + sec(T('Patterns: 1–32 steps', 'パターン（1〜32ステップ）'), rows([
+  [K('REC'), T(`play the keys one by one; together: a chord; ${K('SEL')} alone: a rest; ${K('REC')} ends`, `鍵盤を順に押す。同時で和音、${K('SEL')}だけで休符、${K('REC')}で終わり`)],
+  ['PAT', T(`${K('SEL')}+SELECT: edit another cell; ${K('SEL')}+A–F: copy there (no undo)`, `${K('SEL')}＋SELECTで別のマスを編集、${K('SEL')}＋A〜Fでそこへ写す（元に戻せない）`)],
+  ['TOOLS', T('F G A B: copy to part 1–4; C: insert, D: delete a step; E: empty', '鍵F G A BでCH1〜4へコピー、Cで挿入、Dで削除、Eで空にする')]
+]))
+const E = [['WAVE', 'MORPH', 'WARP'], ['SUPER', 'DETUNE', 'MIX'], ['VA', 'PWM', 'DETUNE'], ['FM', 'INDEX', 'RATIO'], ['ADD', 'BRIGHT', 'ODD'], ['CHIP', 'WAVE', T('by wave', '波形ごと')], ['CHIPARP', 'WAVE', T('by wave', '波形ごと')], ['DRUMS', 'TUNE', 'DECAY']]
+const e2 = [0, 1, 2, 3].map((i) => [E[i], E[i + 4]])
+const c4 = sec(T('Sounds: SELECT, ALGORITHM', '音色（SELECTで音源、ALGORITHMで和音）'), `<table>${e2.map((p) => `<tr>${p.map((e) => `<td class="k">${e[0]}</td><td class="dim eng">${e[1]} · ${e[2]}</td>`).join('')}</tr>`).join('')}</table>
+<p class="dim">${T('SELECT picks the engine (beside it: KNOB1 · KNOB2 on OSC), ALGORITHM the chord, on OSC, VOICE, MTX, ENV, LFO and LFO2. On the other pages they are X and Y.', '右はOSCのKNOB1・KNOB2。OSC、VOICE、MTX、ENV、LFO、LFO2の画面で選べる。ほかの画面では、この2つのノブはXとY。')}</p>`) +
+sec(T('Save, sync, MIDI', '保存、同期、MIDI'), rows([
+  [K('SAVE'), T(`PRESETS: where to; ${K('SAVE')}: yes, ${K('SEL')}: no. * = unsaved`, `PRESETSで保存先、${K('SAVE')}で実行、${K('SEL')}で中止。*は未保存`)],
+  ['SYNC', T('INT, EXT (MIDI clock), NOTE (a step a note)', 'INT、EXT（MIDIクロック）、NOTE（1音で1ステップ）')],
+  ['OUTPUT', T('LINE, or MOD for modular (+12 dB)', 'LINE、MOD（モジュラー用、+12dB）')],
+  ['MIDI', T('out: parts on ch 1–4; in: CC16/17 X/Y', '出力はCH1〜4がch 1〜4。入力はCC16がX、CC17がY')]
+]))
+$('low').innerHTML = [c1, c2, c3, c4].map((c) => `<div class="col">${c}</div>`).join('')
+$('sub').textContent = T('cheat sheet · algorithmic composer for the M-VAVE FM-1 · v1.0', 'チートシート ・ M-VAVE FM-1用アルゴリズム作曲ファームウェア ・ v1.0')
+$('bar').innerHTML = [1, 2, 3, 4].map((n) => `<i style="background:var(--c${n})">${T('part ', 'CH')}${n}</i>`).join('')
+$('f1').textContent = T('Rescue: hold OCT− while switching on.', '起動しないとき：OCT−を押しながら電源を入れる（USBレスキュー）。')
+$('f2').textContent = T('Try it in a browser: shipbuilding.github.io/n-fm1', 'ブラウザで試す：shipbuilding.github.io/n-fm1')
+</script>
+</body>
+</html>
